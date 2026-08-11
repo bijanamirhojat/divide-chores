@@ -196,6 +196,59 @@ divide-chores/
 | year | INTEGER | Jaar |
 | created_at | TIMESTAMP | Created at |
 
+### `fixed_expenses` tabel
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| id | UUID | Primary key |
+| name | TEXT | Naam van de kostenpost |
+| amount | NUMERIC(10,2) | Bedrag bij de gekozen frequentie |
+| frequency | TEXT | 'week' \| 'month' \| 'quarter' \| 'half_year' \| 'year' |
+| owner_type | TEXT | 'shared' (samen) of 'person' |
+| owner_user_id | UUID | FK naar users.id, gevuld bij owner_type='person' |
+| paid_from | TEXT | 'joint' (gezamenlijke rekening) of 'person' |
+| paid_by_user_id | UUID | FK naar users.id, gevuld bij paid_from='person' |
+| split_mode | TEXT | 'salary' \| 'equal' \| 'custom' (alleen bij owner_type='shared') |
+| custom_split | JSONB | `{ "<user_id>": 60, "<user_id>": 40 }` bij split_mode='custom' |
+| category | TEXT | Optionele categorie |
+| notes | TEXT | Optionele notitie |
+| is_active | BOOLEAN | Inactieve posten tellen niet mee in de berekening |
+| created_by | UUID | FK naar users.id |
+| created_at / updated_at | TIMESTAMPTZ | Timestamps |
+
+### `finance_profiles` tabel
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| id | UUID | Primary key |
+| user_id | UUID | FK naar users.id, unique |
+| net_monthly_income | NUMERIC(10,2) | Netto salaris per maand |
+| created_at / updated_at | TIMESTAMPTZ | Timestamps |
+
+### `finance_settings` tabel
+Eén rij, huishouden-breed.
+
+| Kolom | Type | Beschrijving |
+|-------|------|--------------|
+| id | UUID | Primary key |
+| joint_buffer | NUMERIC(10,2) | Extra maandelijkse buffer op de gezamenlijke rekening |
+| rounding | TEXT | 'none' \| 'euro' \| 'five' \| 'ten' — afronding van de inleg |
+| created_at / updated_at | TIMESTAMPTZ | Timestamps |
+
+---
+
+## Vaste lasten
+
+Menu > **Vaste lasten** (`src/components/FixedExpenses.jsx`). Per kostenpost leg je vast van wie de kosten zijn en van welke rekening die betaald wordt; samen met beide netto salarissen berekent de app de maandelijkse inleg in de gezamenlijke rekening.
+
+Het rekenmodel staat volledig in `src/lib/fixedExpenses.js` (pure functies, geen React/Supabase) en wordt gedekt door `tests/fixed-expenses.test.js`:
+
+1. **Naar maandbedrag** — week × 52/12, maand × 1, kwartaal ÷ 3, half jaar ÷ 6, jaar ÷ 12.
+2. **Aandeel per persoon** — een persoonlijke post is 100% voor de eigenaar; een gezamenlijke post gaat naar salaris-verhouding, 50/50 of een eigen percentage (`split_mode`). Bij een totaal inkomen van 0 wordt gelijk verdeeld.
+3. **Inleg gezamenlijke rekening** — de som van je aandeel in alle posten met `paid_from='joint'`, plus je aandeel in de buffer. De inleg van beiden samen dekt exact wat er van de gezamenlijke rekening af gaat.
+4. **Onderling verrekenen** — een post die iemand privé betaalt maar (deels) van de ander is, levert een maandelijkse verrekening op.
+5. **Wat blijft er over** — netto salaris minus inleg, minus wat je zelf privé betaalt, minus de netto verrekening.
+
+Migratie: `supabase/migrations/20260811_fixed_expenses.sql` (draaien in de Supabase SQL editor).
+
 ---
 
 ## Hoe te Draaien
@@ -223,6 +276,39 @@ npm run build
 ```
 
 Dit maakt een `dist` folder die naar GitHub Pages kan worden gedeployed.
+
+### Database backup
+
+**Let op**: `npm run dev` praat tegen hetzelfde gehoste Supabase project als productie. Er is geen aparte dev-database, dus alles wat je lokaal toevoegt of verwijdert gebeurt in de echte database.
+
+Op macOS/Linux:
+
+```bash
+npm run db:dump:mac
+```
+
+Dit schrijft `schema.sql` en `data.sql` naar `backups/<timestamp>/` (gitignored). Alleen schema of alleen data:
+
+```bash
+npm run db:dump:mac -- --schema-only
+```
+
+Vereist `pg_dump` (`brew install postgresql@17`) en verbindingsgegevens in `.env`:
+
+```
+SUPABASE_DB_HOST=db.<ref>.supabase.co
+SUPABASE_DB_PASSWORD=<wachtwoord zoals het is>
+```
+
+Dit is de voorkeursroute: het wachtwoord hoeft niet URL-encoded te worden en gaat via `PGPASSWORD`, dus het komt niet in de procestabel te staan. Optioneel zijn `SUPABASE_DB_USER` (default `postgres`), `SUPABASE_DB_NAME` (`postgres`) en `SUPABASE_DB_PORT` (`5432`).
+
+Als alternatief kan `SUPABASE_DB_URL` met een volledige connection string — daarin moeten speciale tekens in het wachtwoord wel ge-encodeerd (`@` → `%40`, `#` → `%23`, `/` → `%2F`). Het script weigert een string met een niet-ge-encodeerde `@`.
+
+Host en URI staan in Supabase onder Project Settings > Database. Gebruik een `pg_dump` die minstens zo nieuw is als de Postgres-versie van het project.
+
+Supabase-interne schema's (`auth`, `storage`, `realtime`, `vault`, ...) worden overgeslagen; die beheert het platform zelf.
+
+Op Windows bestaat `npm run db:dump` (PowerShell-script in de gitignored `scripts/local/`).
 
 ### PWA Installeren
 

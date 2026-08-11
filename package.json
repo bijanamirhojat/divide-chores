@@ -1,7 +1,7 @@
 {
   "name": "divide-chores",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "db:dump": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/local/supabase-backup.ps1",
+    "db:dump:mac": "bash ./scripts/db/backup.sh",
     "test": "node --test"
   },
   "dependencies": {

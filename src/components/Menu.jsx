@@ -8,7 +8,7 @@ import Toggle from './Toggle'
 const APP_VERSION = import.meta.env.APP_VERSION || '0.0.0'
 const BUILD_ID = import.meta.env.BUILD_ID || 'dev'
 
-export default function Menu({ show, onClose, onLogout, currentUser, presentationMode, onTogglePresentation, onUpdateUser, onOpenStats, onOpenWishlist, onOpenTodoList, onOpenLifeOS }) {
+export default function Menu({ show, onClose, onLogout, currentUser, presentationMode, onTogglePresentation, onUpdateUser, onOpenStats, onOpenWishlist, onOpenFixedExpenses, onOpenTodoList, onOpenLifeOS }) {
   const [showHistory, setShowHistory] = useState(false)
   const [completedTasks, setCompletedTasks] = useState([])
   const [loadingHistory, setLoadingHistory] = useState(false)
@@ -241,6 +241,17 @@ export default function Menu({ show, onClose, onLogout, currentUser, presentatio
       onClick: onOpenWishlist,
       bg: 'bg-pastel-rose/30',
       iconBg: 'bg-pastel-rose',
+    },
+    {
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+      ),
+      label: 'Vaste lasten',
+      onClick: onOpenFixedExpenses,
+      bg: 'bg-pastel-sky/30',
+      iconBg: 'bg-pastel-sky',
     },
     // Life OS staat indefinitely on hold — tijdelijk verborgen uit het menu.
     // Component + routing blijven intact (zie App.jsx / LifeOS.jsx) zodat dit
