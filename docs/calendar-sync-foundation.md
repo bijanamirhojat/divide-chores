@@ -2,7 +2,7 @@
 
 ## Goal
 
-Divide can sync external calendar events into Supabase and expose them through the existing API.
+Divide can sync external calendar events into Supabase and show them in the week view. The sync runs hourly via `.github/workflows/calendar-sync.yml`; the code it uses lives in `api/calendar/`.
 
 Current MVP:
 
@@ -32,12 +32,11 @@ npm run calendar:sync -- --source-id <uuid>
 
 ## Environment variables
 
-Base API env:
+Base env:
 
 ```bash
 VITE_SUPABASE_URL=
 SUPABASE_SERVICE_ROLE_KEY=
-PORT=8787
 ```
 
 Example calendar secret pattern:
@@ -66,25 +65,6 @@ Public iCloud/shared feed alternative:
 - `secret_name` optional
 
 For a public/shared `webcal://` feed, the sync can run without a password.
-
-## API endpoints
-
-- `GET /api/calendar/sources`
-- `GET /api/calendar/events`
-- `GET /api/calendar/upcoming`
-- `GET /api/calendar/today`
-- `POST /api/calendar/sync`
-- `GET /api/briefing/today`
-
-## Briefing payload
-
-`GET /api/briefing/today` returns structured JSON containing:
-
-- today's calendar items
-- upcoming calendar items within 7 days
-- overdue tasks
-- open tasks
-- upcoming life events
 
 ## Known limitations
 

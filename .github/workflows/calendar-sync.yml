@@ -1,7 +1,6 @@
 name: Calendar Sync
 
 # Haalt de externe agenda (iCloud/CalDAV) op en schrijft de events naar Supabase.
-# Draait los van de (on-hold) Life OS API op de Pi — de Pi is hier niet voor nodig.
 on:
   schedule:
     - cron: '0 * * * *' # elk uur (let op: GitHub Actions cron is in UTC)

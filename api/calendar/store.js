@@ -1,5 +1,3 @@
-import { toDateString } from './utils.js'
-
 function chunk(items, size) {
   const result = []
   for (let index = 0; index < items.length; index += size) {
@@ -87,29 +85,4 @@ export async function markMissingCalendarEventsDeleted(db, sourceId, activeEvent
   }
 
   return { count: deletedCount, error: null }
-}
-
-export async function listCalendarEvents(db, filters = {}) {
-  let query = db
-    .from('calendar_events')
-    .select('*, calendar_sources(id, display_name, provider)')
-    .order('start_at', { ascending: true })
-    .order('start_date', { ascending: true })
-
-  if (filters.provider) query = query.eq('provider', filters.provider)
-  if (filters.sourceId) query = query.eq('source_id', filters.sourceId)
-  if (filters.includeDeleted !== true) query = query.eq('is_deleted', false)
-
-  const { data, error } = await query
-  if (error) return { data: null, error }
-
-  const filtered = (data || []).filter((event) => {
-    const eventStartDate = event.all_day ? event.start_date : toDateString(event.start_at)
-    if (!eventStartDate) return false
-    if (filters.startDate && eventStartDate < filters.startDate) return false
-    if (filters.endDate && eventStartDate > filters.endDate) return false
-    return true
-  })
-
-  return { data: filtered, error: null }
 }

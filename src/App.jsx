@@ -1,4 +1,3 @@
-// v1.5.0 - vaste lasten met salaris-gebaseerde inleg
 // v1.4.0 - wishlist feature + biometric auth (Face ID / Touch ID) + meal editing + PWA update banner
 import { useState, useEffect } from 'react'
 import { supabase } from './lib/supabase'
@@ -10,10 +9,8 @@ import TaskModal from './components/TaskModal'
 import Menu from './components/Menu'
 import Stats from './components/Stats'
 import Wishlist from './components/Wishlist'
-import FixedExpenses from './components/FixedExpenses'
 import TodoList from './components/TodoList'
 import Confetti from './components/Confetti'
-import LifeOS from './components/LifeOS'
 
 function UpdateBanner() {
   return (
@@ -108,9 +105,7 @@ export default function App() {
   const [showMenu, setShowMenu] = useState(false)
   const [showStats, setShowStats] = useState(false)
   const [showWishlist, setShowWishlist] = useState(false)
-  const [showFixedExpenses, setShowFixedExpenses] = useState(false)
   const [showTodoList, setShowTodoList] = useState(false)
-  const [showLifeOS, setShowLifeOS] = useState(false)
   const [showConfetti, setShowConfetti] = useState(false)
   const [showUpdateBanner, setShowUpdateBanner] = useState(false)
   const [showBiometricSetup, setShowBiometricSetup] = useState(false)
@@ -313,17 +308,9 @@ export default function App() {
           setShowMenu(false)
           setShowWishlist(true)
         }}
-        onOpenFixedExpenses={() => {
-          setShowMenu(false)
-          setShowFixedExpenses(true)
-        }}
         onOpenTodoList={() => {
           setShowMenu(false)
           setShowTodoList(true)
-        }}
-        onOpenLifeOS={() => {
-          setShowMenu(false)
-          setShowLifeOS(true)
         }}
       />
 
@@ -340,25 +327,11 @@ export default function App() {
         users={users}
       />
 
-      <FixedExpenses
-        show={showFixedExpenses}
-        onClose={() => setShowFixedExpenses(false)}
-        currentUser={currentUser}
-        users={users}
-      />
-
       <TodoList
         show={showTodoList}
         onClose={() => setShowTodoList(false)}
         currentUser={currentUser}
         onTaskCompleted={handleExternalTaskComplete}
-      />
-
-      <LifeOS
-        show={showLifeOS}
-        onClose={() => setShowLifeOS(false)}
-        currentUser={currentUser}
-        users={users}
       />
     </div>
   )

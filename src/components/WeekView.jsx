@@ -214,7 +214,7 @@ export default function WeekView({ currentUser, users, onComplete, refreshKey, p
   async function loadTasks() {
     const { data } = await supabase
       .from('tasks')
-      .select('*, areas(id, name), task_people(person_id)')
+      .select('*')
       .order('created_at', { ascending: false })
     
     if (data) setTasks(data)

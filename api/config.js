@@ -17,7 +17,6 @@ export function getConfig() {
   }
 
   return {
-    port: Number(process.env.PORT || 8787),
     supabaseUrl,
     supabaseServiceRoleKey,
   }

@@ -19,106 +19,7 @@ Presentatie modus: **https://bijanamirhojat.github.io/divide-chores/?mode=presen
 - **Backend/DB**: Supabase (PostgreSQL)
 - **Auth**: PIN-based (gedeeld)
 - **Hosting**: GitHub Pages
-- **Integration API**: In-repo Hono service for Life OS foundation
-
----
-
-## Life OS Foundation
-
-Er is nu een eerste API-laag en migratiestructuur aanwezig voor toekomstige uitbreidingen:
-
-- `api/` bevat de REST API
-- `supabase/migrations/` bevat tracked SQL migraties
-- `docs/life-os-foundation.md` beschrijft de nieuwe foundation
-
-Belangrijke endpoints:
-
-- `GET /api/health`
-- `GET|POST|PATCH|DELETE /api/tasks`
-- `GET|POST|PATCH /api/people`
-- `GET|POST|PATCH /api/life-events`
-- `POST /api/inbound-mail`
-- `GET /api/inbound-mail/unprocessed`
-- `GET /api/inbound-mail/:id`
-- `POST /api/inbound-mail/:id/mark-processed`
-- `POST /api/inbound-mail/:id/create-task`
-- `GET /api/calendar/sources`
-- `GET /api/calendar/events`
-- `GET /api/calendar/upcoming`
-- `GET /api/calendar/today`
-- `POST /api/calendar/sync`
-- `GET /api/briefing/today`
-- `GET|POST /api/areas`
-- `GET|POST /api/knowledge`
-- `GET /api/openapi.json`
-- `GET /api/docs`
-
-Lokale API env:
-
-- `VITE_SUPABASE_URL` kan uit de bestaande `.env` komen
-- `SUPABASE_SERVICE_ROLE_KEY` moet aanwezig zijn voor de API
-- `INBOUND_MAIL_SECRET` beveiligt de inbound mail webhook route
-- kalender secrets blijven in env, bijvoorbeeld `CALDAV_ESTHER_SHARED_PASSWORD`
-
-Deploy model:
-
-- Frontend deployt naar GitHub Pages
-- API draait als Docker container op de Pi
-- Hermes gebruikt de lokale API op `http://127.0.0.1:8787`
-
-Token genereren:
-
-```bash
-npm run api:token -- --label anne-local
-```
-
-Calendar sync handmatig draaien:
-
-```bash
-npm run calendar:sync
-```
-
-## Inbound Mail
-
-Divide kan expliciet doorgestuurde mail ontvangen via een inbound webhook/API. Er wordt niets gepolld uit persoonlijke mailboxen.
-
-Belangrijke tabel:
-
-- `inbound_mail`
-
-Belangrijke endpoint-flow:
-
-- forwarded email -> provider/webhook -> `POST /api/inbound-mail` -> `inbound_mail`
-- Hermes/ANNE leest daarna `GET /api/inbound-mail/unprocessed`
-
-Voorbeeld webhook call:
-
-```bash
-curl -X POST http://127.0.0.1:8787/api/inbound-mail \
-  -H "Authorization: Bearer $INBOUND_MAIL_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "source": "forward-email",
-    "from_name": "Anne",
-    "from_email": "anne@bijanlab.nl",
-    "to_email": "anne@bijanlab.nl",
-    "original_from_name": "Bol.com",
-    "original_from_email": "service@bol.com",
-    "subject": "Bestelling verzonden",
-    "text_body": "...",
-    "stripped_text_body": "Pakket komt morgen binnen",
-    "attachments_json": [],
-    "message_id": "<example@provider>",
-    "received_at": "2026-05-31T08:00:00.000Z"
-  }'
-```
-
-Hermes/ANNE consumption:
-
-- lees `GET /api/inbound-mail/unprocessed`
-- verwerk items
-- markeer ze via `POST /api/inbound-mail/:id/mark-processed`
-- of maak direct een taak via `POST /api/inbound-mail/:id/create-task`
+- **Agenda-sync**: Node-script via GitHub Actions (elk uur)
 
 ---
 
@@ -196,58 +97,9 @@ divide-chores/
 | year | INTEGER | Jaar |
 | created_at | TIMESTAMP | Created at |
 
-### `fixed_expenses` tabel
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| id | UUID | Primary key |
-| name | TEXT | Naam van de kostenpost |
-| amount | NUMERIC(10,2) | Bedrag bij de gekozen frequentie |
-| frequency | TEXT | 'week' \| 'month' \| 'quarter' \| 'half_year' \| 'year' |
-| owner_type | TEXT | 'shared' (samen) of 'person' |
-| owner_user_id | UUID | FK naar users.id, gevuld bij owner_type='person' |
-| paid_from | TEXT | 'joint' (gezamenlijke rekening) of 'person' |
-| paid_by_user_id | UUID | FK naar users.id, gevuld bij paid_from='person' |
-| split_mode | TEXT | 'salary' \| 'equal' \| 'custom' (alleen bij owner_type='shared') |
-| custom_split | JSONB | `{ "<user_id>": 60, "<user_id>": 40 }` bij split_mode='custom' |
-| category | TEXT | Optionele categorie |
-| notes | TEXT | Optionele notitie |
-| is_active | BOOLEAN | Inactieve posten tellen niet mee in de berekening |
-| created_by | UUID | FK naar users.id |
-| created_at / updated_at | TIMESTAMPTZ | Timestamps |
+### Tabellen zonder code
 
-### `finance_profiles` tabel
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| id | UUID | Primary key |
-| user_id | UUID | FK naar users.id, unique |
-| net_monthly_income | NUMERIC(10,2) | Netto salaris per maand |
-| created_at / updated_at | TIMESTAMPTZ | Timestamps |
-
-### `finance_settings` tabel
-Eén rij, huishouden-breed.
-
-| Kolom | Type | Beschrijving |
-|-------|------|--------------|
-| id | UUID | Primary key |
-| joint_buffer | NUMERIC(10,2) | Extra maandelijkse buffer op de gezamenlijke rekening |
-| rounding | TEXT | 'none' \| 'euro' \| 'five' \| 'ten' — afronding van de inleg |
-| created_at / updated_at | TIMESTAMPTZ | Timestamps |
-
----
-
-## Vaste lasten
-
-Menu > **Vaste lasten** (`src/components/FixedExpenses.jsx`). Per kostenpost leg je vast van wie de kosten zijn en van welke rekening die betaald wordt; samen met beide netto salarissen berekent de app de maandelijkse inleg in de gezamenlijke rekening.
-
-Het rekenmodel staat volledig in `src/lib/fixedExpenses.js` (pure functies, geen React/Supabase) en wordt gedekt door `tests/fixed-expenses.test.js`:
-
-1. **Naar maandbedrag** — week × 52/12, maand × 1, kwartaal ÷ 3, half jaar ÷ 6, jaar ÷ 12.
-2. **Aandeel per persoon** — een persoonlijke post is 100% voor de eigenaar; een gezamenlijke post gaat naar salaris-verhouding, 50/50 of een eigen percentage (`split_mode`). Bij een totaal inkomen van 0 wordt gelijk verdeeld.
-3. **Inleg gezamenlijke rekening** — de som van je aandeel in alle posten met `paid_from='joint'`, plus je aandeel in de buffer. De inleg van beiden samen dekt exact wat er van de gezamenlijke rekening af gaat.
-4. **Onderling verrekenen** — een post die iemand privé betaalt maar (deels) van de ander is, levert een maandelijkse verrekening op.
-5. **Wat blijft er over** — netto salaris minus inleg, minus wat je zelf privé betaalt, minus de netto verrekening.
-
-Migratie: `supabase/migrations/20260811_fixed_expenses.sql` (draaien in de Supabase SQL editor).
+Life OS, de Pi-API, inbound mail en vaste lasten zijn uit de code gehaald. Hun tabellen en migraties bestaan nog wel in Supabase: `areas`, `people`, `life_events`, `life_event_people`, `knowledge_entries`, `task_people`, `api_tokens`, `inbound_mail`, `fixed_expenses`, `finance_profiles`, `finance_settings` en de kolom `tasks.area_id`.
 
 ---
 
@@ -328,38 +180,15 @@ De repo heeft een GitHub Action workflow die automatisch bouwt bij elke push naa
 - `VITE_SUPABASE_URL` - Je Supabase project URL
 - `VITE_SUPABASE_ANON_KEY` - Je Supabase anon key
 
-## API op de Pi draaien
-
-De Node API draait niet op GitHub Pages. Gebruik daarvoor Docker op de Pi.
-
-Belangrijke files:
-
-- `Dockerfile.api`
-- `deploy/pi/compose.yml`
-- `deploy/pi/api.env.example`
-- `docs/pi-deploy.md`
-- `docs/calendar-sync-foundation.md`
-
-Kort stappenplan:
-
-```bash
-cp deploy/pi/api.env.example deploy/pi/api.env
-docker compose -f deploy/pi/compose.yml up -d --build
-curl http://127.0.0.1:8787/api/health
-```
-
-Hermes config:
-
-```bash
-LIFE_OS_API_BASE_URL=http://127.0.0.1:8787
-LIFE_OS_API_TOKEN=<api-token>
-```
-
-Gebruik niet de `SUPABASE_SERVICE_ROLE_KEY` in Hermes.
-
 ## Calendar Sync Foundation
 
-Divide kan nu externe agenda-events cachen en via de API ontsluiten.
+Divide haalt externe agenda-events op en toont ze in de weekweergave. De sync draait elk uur via `.github/workflows/calendar-sync.yml` en gebruikt de code in `api/calendar/`. Handmatig draaien:
+
+```bash
+npm run calendar:sync
+```
+
+Daarvoor moet `SUPABASE_SERVICE_ROLE_KEY` in `.env` staan.
 
 MVP-opzet:
 
