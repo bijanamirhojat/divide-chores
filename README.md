@@ -97,10 +97,6 @@ divide-chores/
 | year | INTEGER | Jaar |
 | created_at | TIMESTAMP | Created at |
 
-### Tabellen zonder code
-
-Life OS, de Pi-API, inbound mail en vaste lasten zijn uit de code gehaald. Hun tabellen en migraties bestaan nog wel in Supabase: `areas`, `people`, `life_events`, `life_event_people`, `knowledge_entries`, `task_people`, `api_tokens`, `inbound_mail`, `fixed_expenses`, `finance_profiles`, `finance_settings` en de kolom `tasks.area_id`.
-
 ---
 
 ## Hoe te Draaien
